@@ -1,3 +1,4 @@
+import re
 from uuid import UUID
 
 from sqlalchemy.orm import Session
@@ -15,7 +16,8 @@ RAG_SYSTEM_PROMPT = (
     "Не выдумывай факты, телефоны, адреса, ссылки и регламенты. "
     "Если ответа нет в контексте, честно скажи, что в базе знаний недостаточно информации, "
     "и предложи передать обращение оператору. Если пользователь просит созвон или индивидуальную помощь, "
-    "вежливо попроси имя и телефон или email. В конце ответа, если уместно, кратко предложи следующий шаг."
+    "вежливо попроси имя и телефон или email. В конце ответа, если уместно, кратко предложи следующий шаг. "
+    "Не используй Markdown-разметку: не используй **, *, заголовки Markdown и таблицы. Используй обычный текст и короткие строки."
 )
 
 NO_CONTEXT_ANSWER = (
@@ -49,6 +51,12 @@ def _format_history(messages: list[ChatMessage]) -> str:
         label = "Пользователь" if message.role == "user" else "Ассистент"
         lines.append(f"{label}: {message.content}")
     return "\n".join(lines)
+
+
+def _strip_markdown_artifacts(text: str) -> str:
+    text = re.sub(r"\*\*([^*]+)\*\*", r"\1", text)
+    text = re.sub(r"^\s*#{1,6}\s+", "", text, flags=re.MULTILINE)
+    return re.sub(r"^\s*[-*]\s+", "• ", text, flags=re.MULTILINE)
 
 
 def _suggest_status(user_message: str, chunks: list[RetrievedChunk]) -> RequestStatus:
@@ -113,7 +121,8 @@ class RagService:
                 f"КОНТЕКСТ:\n{_format_context(chunks)}\n\n"
                 f"ИСТОРИЯ ДИАЛОГА:\n{_format_history(previous_messages)}\n\n"
                 f"ВОПРОС ПОЛЬЗОВАТЕЛЯ:\n{user_message}\n\n"
-                "Сформируй короткий полезный ответ. Если данных в контексте недостаточно, используй заданную фразу."
+                "Сформируй короткий полезный ответ. Если данных в контексте недостаточно, используй заданную фразу. "
+                "Не используй Markdown-разметку: не используй **, *, заголовки Markdown и таблицы."
             )
             try:
                 answer = llm_client.chat(
@@ -130,6 +139,7 @@ class RagService:
             if needs_contact:
                 answer += " Укажите, пожалуйста, имя и телефон или email для связи со специалистом."
 
+        answer = _strip_markdown_artifacts(answer)
         assistant_record = ChatMessage(session_id=session.id, role="assistant", content=answer)
         db.add(assistant_record)
         session.status = "active"
@@ -146,4 +156,3 @@ class RagService:
 
 
 rag_service = RagService()
-

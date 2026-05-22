@@ -70,6 +70,19 @@ def _safe_float(value: Any) -> float | None:
     return max(0.0, min(1.0, number))
 
 
+def _response_from_support_request(support_request: SupportRequest) -> ChatFinalizeResponse:
+    return ChatFinalizeResponse(
+        request_id=support_request.id,
+        category=RequestCategory(support_request.category),
+        status=RequestStatus(support_request.status),
+        summary=support_request.summary,
+        client_name=support_request.client_name,
+        client_email=support_request.client_email,
+        client_phone=support_request.client_phone,
+        confidence=support_request.confidence,
+    )
+
+
 class ClassificationService:
     def classify_dialogue(self, messages: list[ChatMessage], session: ChatSession | None) -> dict[str, Any]:
         message_pairs = [(message.role, message.content) for message in messages]
@@ -124,6 +137,19 @@ class ClassificationService:
         if session is None:
             raise ValueError("Chat session not found")
 
+        existing_request = (
+            db.query(SupportRequest)
+            .filter(SupportRequest.session_id == session.id)
+            .order_by(SupportRequest.created_at.asc())
+            .first()
+        )
+        if existing_request:
+            if session.status != "finalized":
+                session.status = "finalized"
+                db.commit()
+                db.refresh(existing_request)
+            return _response_from_support_request(existing_request)
+
         messages = (
             db.query(ChatMessage)
             .filter(ChatMessage.session_id == session.id)
@@ -164,17 +190,7 @@ class ClassificationService:
         db.commit()
         db.refresh(support_request)
 
-        return ChatFinalizeResponse(
-            request_id=support_request.id,
-            category=RequestCategory(support_request.category),
-            status=RequestStatus(support_request.status),
-            summary=support_request.summary,
-            client_name=support_request.client_name,
-            client_email=support_request.client_email,
-            client_phone=support_request.client_phone,
-            confidence=support_request.confidence,
-        )
+        return _response_from_support_request(support_request)
 
 
 classification_service = ClassificationService()
-

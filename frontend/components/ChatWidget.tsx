@@ -21,6 +21,12 @@ const initialMessage: ChatMessage = {
     "Здравствуйте. Я Нейросотрудник АПК. Помогу найти информацию по цифровым сервисам, ФГИС «Семеноводство», документам и обращениям в поддержку."
 };
 
+function formatChatText(content: string) {
+  return content
+    .replace(/\*\*([^*]+)\*\*/g, "$1")
+    .replace(/^\s*[-*]\s+/gm, "• ");
+}
+
 function SourceList({ sources }: { sources?: Source[] }) {
   if (!sources?.length) return null;
   return (
@@ -58,6 +64,10 @@ export function ChatWidget() {
   }, [messages, isOpen]);
 
   const canSend = useMemo(() => input.trim().length > 0 && !loading, [input, loading]);
+  const canFinalize = useMemo(
+    () => Boolean(sessionId) && !finalizing && !finalized,
+    [sessionId, finalizing, finalized]
+  );
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
@@ -101,7 +111,7 @@ export function ChatWidget() {
   }
 
   async function finalize() {
-    if (!sessionId || finalizing) return;
+    if (!canFinalize || !sessionId) return;
     setFinalizing(true);
     try {
       const response = await apiFetch<FinalizeResponse>("/api/chat/finalize", {
@@ -153,7 +163,7 @@ export function ChatWidget() {
           <div className="chat-body">
             {messages.map((message) => (
               <div className={`chat-message ${message.role}`} key={message.id}>
-                <p>{message.content}</p>
+                <p>{formatChatText(message.content)}</p>
                 <SourceList sources={message.sources} />
               </div>
             ))}
@@ -180,8 +190,8 @@ export function ChatWidget() {
               rows={2}
             />
             <div className="chat-actions">
-              <button className="secondary-button" type="button" onClick={finalize} disabled={!sessionId || finalizing}>
-                {finalizing ? "Сохранение..." : "Завершить обращение"}
+              <button className="secondary-button" type="button" onClick={finalize} disabled={!canFinalize}>
+                {finalizing ? "Сохранение..." : finalized ? "Обращение завершено" : "Завершить обращение"}
               </button>
               <button className="send-button" type="submit" disabled={!canSend} aria-label="Отправить" title="Отправить">
                 {loading ? <Loader2 className="spin" size={18} /> : <Send size={18} />}

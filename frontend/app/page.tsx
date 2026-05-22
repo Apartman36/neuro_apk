@@ -1,4 +1,15 @@
-import { ArrowRight, Building2, FileText, GraduationCap, Headphones, Leaf, ShieldCheck } from "lucide-react";
+import {
+  ArrowRight,
+  Building2,
+  Database,
+  FileText,
+  Globe2,
+  GraduationCap,
+  Headphones,
+  Leaf,
+  ListChecks,
+  ShieldCheck
+} from "lucide-react";
 
 import { ChatWidget } from "@/components/ChatWidget";
 
@@ -22,6 +33,24 @@ const services = [
     icon: <GraduationCap size={24} />,
     title: "Обучение",
     text: "Поддержка вопросов по обучающим материалам и пользовательским сценариям."
+  }
+];
+
+const docsHighlights = [
+  {
+    icon: <Database size={22} />,
+    title: "База знаний",
+    text: "Раздел хранит документы и фрагменты, по которым нейросотрудник подбирает ответы."
+  },
+  {
+    icon: <Globe2 size={22} />,
+    title: "Публичные документы и страницы cctmcx.ru",
+    text: "Источники демонстрационного стенда связаны с открытыми материалами организации."
+  },
+  {
+    icon: <ListChecks size={22} />,
+    title: "Индексация и источники ответов",
+    text: "После индексации оператор видит документы, использованные при подготовке ответа."
   }
 ];
 
@@ -106,6 +135,25 @@ export default function HomePage() {
             </article>
           ))}
         </div>
+      </section>
+
+      <section className="content-band docs-band" id="docs">
+        <div className="section-heading">
+          <span>Документы</span>
+          <h2>Источники для ответов нейросотрудника</h2>
+        </div>
+        <div className="docs-grid">
+          {docsHighlights.map((item) => (
+            <article className="service-card" key={item.title}>
+              <div className="service-icon">{item.icon}</div>
+              <h3>{item.title}</h3>
+              <p>{item.text}</p>
+            </article>
+          ))}
+        </div>
+        <a className="primary-link docs-link" href="/knowledge">
+          Открыть базу знаний <ArrowRight size={18} />
+        </a>
       </section>
 
       <section className="support-band" id="support">

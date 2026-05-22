@@ -292,6 +292,10 @@ button:disabled {
   padding-bottom: 64px;
 }
 
+.docs-band {
+  background: #f4f8f4;
+}
+
 .section-heading {
   max-width: 780px;
   margin-bottom: 28px;
@@ -310,6 +314,12 @@ button:disabled {
 .service-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.docs-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 16px;
 }
 
@@ -351,6 +361,10 @@ button:disabled {
   margin: 0;
   color: var(--muted);
   line-height: 1.55;
+}
+
+.docs-link {
+  margin-top: 22px;
 }
 
 .support-band {
@@ -907,6 +921,7 @@ tbody tr.selected {
   }
 
   .service-grid,
+  .docs-grid,
   .dashboard-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -954,6 +969,7 @@ tbody tr.selected {
   }
 
   .service-grid,
+  .docs-grid,
   .dashboard-grid {
     grid-template-columns: 1fr;
   }
